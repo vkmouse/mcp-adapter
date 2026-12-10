@@ -1,0 +1,13 @@
+# 白名單模式：先忽略全部，再放行目前的 Rust 專案
+# （adapter.json 是這台機器專屬的路徑設定，可能含 token，不收進 git）
+/*
+!/.gitignore
+!/.gitattributes
+!/build.bat
+!/README.md
+!/adapter.example.json
+!/Cargo.toml
+!/Cargo.lock
+!/src/
+!/tests/
+!/docs/

@@ -1,0 +1,31 @@
+[package]
+name = "mcp-adapter"
+version = "0.1.0"
+edition = "2021"
+description = "本地 MCP 協定轉換與託管：stdio 與 Streamable HTTP 互轉，每個後端獨立"
+publish = false
+
+[[bin]]
+name = "mcp-adapter"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "io-std", "sync", "time", "net", "signal"] }
+axum = "0.7"
+tokio-stream = "0.1"
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["clock"] }
+base64 = "0.22"
+subtle = "2"
+uuid = { version = "1", features = ["v4"] }
+# rustls 不依賴系統 OpenSSL，Windows / Linux 都好建置；stream 用來讀 SSE 回應。
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
+[profile.release]
+opt-level = "s"
+strip = true
