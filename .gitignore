@@ -5,9 +5,7 @@
 !/.gitattributes
 !/build.bat
 !/README.md
-!/adapter.example.json
 !/Cargo.toml
 !/Cargo.lock
 !/src/
-!/tests/
 !/docs/

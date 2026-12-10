@@ -1,4 +1,4 @@
-//! 每個 http 請求結束後往 stderr 印一行 JSON（沿用舊版 mcp-hub 的格式）。
+//! 每個 http 請求結束後往 stderr 印一行 JSON。
 
 use axum::extract::Request;
 use axum::http::HeaderValue;
