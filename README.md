@@ -3,7 +3,7 @@
 本機的 MCP 協定轉換與託管工具：讓 stdio MCP server 可以用 http 呼叫，反過來也可以。
 
 - 每個後端各自獨立，不合併工具清單、不改名（聚合在 mcp-gateway 做）
-- 只支援 MCP `2026-07-28`，不實作舊版的 `initialize` 與 session
+- 後端與 http 入口只支援 MCP `2026-07-28`；stdio 入口另外接受舊版的 `initialize` 握手，讓 Claude Desktop 可以直接使用
 - 後端在第一次被呼叫時才啟動；某個後端失敗不影響其他後端
 
 ## 建置
@@ -58,7 +58,45 @@ MCP_AUTH_TOKEN=<至少 24 字元> mcp-adapter http
 mcp-adapter stdio <name>
 ```
 
-只對應一個後端，不需要 token。
+只對應一個後端，不需要 token。安全邊界是「誰能在本機啟動這個程序」。
+
+client 可以用新版（每個請求帶 `_meta` 協定版本），也可以用舊版：先送 `initialize`，之後的請求不帶 `_meta`。
+舊版時 `initialize` 與 `ping` 由 adapter 自己回應，其餘請求補上 `2026-07-28` 的 `_meta` 再轉給後端，所以後端仍然只需要支援新版。
+
+#### 在 Claude Desktop 使用
+
+`adapter.json`：
+
+```json
+{
+  "servers": {
+    "remote": { "url": "https://example.com/mcp", "headers": { "Authorization": "Bearer replace-me" } }
+  }
+}
+```
+
+`claude_desktop_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "command": "C:\\tools\\mcp-adapter.exe",
+      "args": ["stdio", "remote"],
+      "env": { "MCP_ADAPTER_CONFIG": "C:\\tools\\adapter.json" }
+    }
+  }
+}
+```
+
+`args` 的第二個值要和 `adapter.json` 裡的 server 名稱一致。改完設定要完全結束 Claude Desktop 再重開。
+
+從舊版 mcp-hub 改過來時要注意：
+
+- 不再用 `MCP_MODE=stdio`，改用參數 `stdio <name>`；沒帶參數會直接結束
+- 設定檔是 `adapter.json` / `MCP_ADAPTER_CONFIG`，不再讀 `hub.json` / `MCP_HUB_CONFIG`
+- 沒有 `pool` 欄位了，留著會因為未知欄位而無法啟動
+- 遠端（http 後端）必須支援 `2026-07-28`
 
 ### 接到 mcp-gateway
 

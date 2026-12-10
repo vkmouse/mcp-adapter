@@ -21,7 +21,7 @@
 
 ## 3. 已決策
 
-1. **協定只保留 `2026-07-28`**：client 與後端皆已支援。收到其他版本回 `-32022`（UnsupportedProtocolVersion），不提供其他版本的相容層。
+1. **協定只保留 `2026-07-28`，唯一例外是 stdio 入口的舊版握手**：後端與 http 入口只講新版，收到其他版本回 `-32022`（UnsupportedProtocolVersion）。實際使用發現 Claude Desktop 的 stdio 連線仍從舊版 `initialize` 開始、請求不帶 `_meta`，所以 stdio 入口加了一層精簡相容：自己回應 `initialize`（協商 `2025-11-25`／`2025-06-18`／`2025-03-26`）與 `ping`，忽略舊版通知（`notifications/initialized` 等），其餘請求補上 `2026-07-28` 的 `_meta` 後轉送。帶 `_meta` 的新版 client 不受影響。
 2. **入口用子命令**：`mcp-adapter http` 啟動 http 入口並託管所有後端；`mcp-adapter stdio <name>` 啟動只對應一個後端的 stdio 入口。
 3. **後端失敗隔離**：後端在第一次被呼叫時才啟動；啟動失敗或行程結束只讓該後端的請求回錯誤，下一次請求重新啟動。
 4. **stdio 後端每個一個行程**：規格允許同一個 stdio 行程同時處理多個請求（以 `id` 對應），所以不需要行程池。設定只保留 `idle_secs`（預設 600，`0` 為不回收）。
@@ -35,7 +35,7 @@
 
 | 檢查項目 | 結論 |
 |---|---|
-| stdio 是否需要初始化 | 不需要。規格無握手，協定版本放在每個請求的 `_meta`，行程啟動即可用。 |
+| stdio 是否需要初始化 | 新版不需要：規格無握手，協定版本放在每個請求的 `_meta`。但 Claude Desktop 仍送舊版 `initialize`，stdio 入口因此自行回應握手（見決策 1）。 |
 | 一個 stdio 行程能否同時處理多個請求 | 可以，以 `id` 對應回應。因此每個後端一個行程即可（決策 4）。 |
 | 多個 http client 共用一個 stdio 行程時 `id` 會撞號 | 會。adapter 轉送前把 `id` 與 `_meta.progressToken` 改寫成內部唯一值，回應時還原。 |
 | 取消 | stdio 用 `notifications/cancelled`；http 以關閉回應串流表示取消。http 入口的 client 斷線時，adapter 對 stdio 後端送 `notifications/cancelled`；stdio 入口收到取消時，對 http 後端直接中斷該請求。 |
@@ -103,6 +103,8 @@ src/
 
 ## 8. 已知限制
 
+- 舊版握手的 client 若碰到後端回傳新版才有的 `InputRequiredResult`（MRTR），無法處理，會原樣收到。
+- stdin 關閉後不再接新請求，但會等處理中的請求回應完才結束。
 - 不支援 `subscriptions/listen`。
 - 與請求相關的通知只轉送 `notifications/progress`；`notifications/message` 等其他通知不轉送。
 - http 入口不驗證 `Mcp-Param-*` 標頭（後端為 stdio 時不會用到這些標頭）。
